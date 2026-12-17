@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { ArrowLeft, Camera, Save } from "lucide-react";
-import type { CommunityPoi } from "../../lib/community-pois";
+import { poiCategories, type CommunityPoi, type PoiCategoryId } from "../../lib/community-pois";
 
 type Props = {
   poi: CommunityPoi;
@@ -56,6 +56,14 @@ export function MapEditor({ poi, onSave, onCancel }: Props) {
       <button type="button" className="food-map-text-back" onClick={onCancel}><ArrowLeft size={16} /> Quay lại bản đồ</button>
       <h1>Ghi lại chỗ này</h1>
       <p className="food-map-intro">Lưu xong là mọi người mở bản đồ đều thấy.</p>
+      <fieldset className="map-editor-categories">
+        <legend>Loại quán</legend>
+        {poiCategories.map((category) => (
+          <button type="button" key={category.id} className={(draft.category ?? "quan-an") === category.id ? "is-active" : ""} aria-pressed={(draft.category ?? "quan-an") === category.id} onClick={() => change("category", category.id as PoiCategoryId)}>
+            <span aria-hidden="true">{category.icon}</span> {category.label}
+          </button>
+        ))}
+      </fieldset>
       <label>Tên quán hoặc địa điểm<input value={draft.name} maxLength={80} onChange={(event) => change("name", event.target.value)} /></label>
       <label>Ghi chú ngắn<textarea value={draft.note} maxLength={1200} onChange={(event) => change("note", event.target.value)} placeholder="Ở đâu, ăn gì, vị thế nào?" /></label>
       <label>Gợi ý gọi món<textarea value={draft.suggestion} maxLength={1200} onChange={(event) => change("suggestion", event.target.value)} placeholder="Hai người đi ăn trưa nên gọi gì?" /></label>

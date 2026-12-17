@@ -183,7 +183,10 @@
   padding: 7px 10px;
   border: 2px solid #faf8f0;
   border-radius: 15px 15px 15px 2px;
-  background: #a66f4b;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--poi-color, #a66f4b);
   box-shadow: 0 5px 12px #1c251b35;
   color: white;
   font-size: 11px;
@@ -568,3 +571,12 @@
     scroll-behavior: auto !important;
   }
 }
+
+.map-poi-icon { font-size: 17px; line-height: 1; flex: none; }
+.map-poi-marker { cursor: pointer; }
+.food-map-poi-icon { font-size: 20px; width: 24px; text-align: center; flex: none; }
+.food-map-poi-category { margin: -6px 0 10px; color: #6d7d50; font-size: 13px; font-weight: 700; }
+.map-editor-categories { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 12px; padding: 0; border: 0; }
+.map-editor-categories legend { margin-bottom: 7px; padding: 0; font-size: 13px; font-weight: 700; }
+.map-editor-categories button { padding: 7px 11px; border: 1px solid #dedacc; border-radius: 999px; background: #faf8f0; font: inherit; font-size: 13px; cursor: pointer; }
+.map-editor-categories button.is-active { border-color: #6d7d50; background: #6d7d50; color: white; }

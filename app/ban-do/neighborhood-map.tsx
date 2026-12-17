@@ -8,7 +8,7 @@ import { ArrowLeft, ArrowRight, LocateFixed, MapPin, Minus, Plus, Pencil, PlusCi
 import { menus } from "../../lib/curated";
 import { restaurants } from "../../lib/menu";
 import { buildings, office, restaurantGeoJson } from "../../lib/neighborhood-map";
-import { type CommunityPoi } from "../../lib/community-pois";
+import { type CommunityPoi, poiCategory } from "../../lib/community-pois";
 import { MapEditor } from "./map-editor";
 
 type MapInstance = import("maplibre-gl").Map;
@@ -191,8 +191,16 @@ export function NeighborhoodMap() {
         const element = document.createElement("button");
         element.type = "button";
         element.className = `map-poi-marker${selectedPoi?.id === poi.id ? " is-active" : ""}`;
-        element.textContent = poi.name;
-        element.setAttribute("aria-label", `Xem ${poi.name}`);
+        const category = poiCategory(poi.category);
+        element.style.setProperty("--poi-color", category.color);
+        const icon = document.createElement("span");
+        icon.className = "map-poi-icon";
+        icon.textContent = category.icon;
+        icon.setAttribute("aria-hidden", "true");
+        const label = document.createElement("span");
+        label.textContent = poi.name;
+        element.append(icon, label);
+        element.setAttribute("aria-label", `Xem ${poi.name} (${category.label})`);
         element.addEventListener("click", () => {
           setSelectedPoi(poi);
           setSelectedName(null);
@@ -210,7 +218,7 @@ export function NeighborhoodMap() {
     if (!map || !mapReady || !placing) return;
     const pick = (event: import("maplibre-gl").MapMouseEvent) => {
       setEditingPoi({
-        id: crypto.randomUUID(), name: "", latitude: event.lngLat.lat,
+        id: crypto.randomUUID(), name: "", category: "quan-an", latitude: event.lngLat.lat,
         longitude: event.lngLat.lng, note: "", suggestion: "", review: "",
         rating: null, dishes: "", images: [], updatedAt: "",
       });
@@ -352,7 +360,8 @@ export function NeighborhoodMap() {
             <div className="food-map-poi-detail">
               <button className="food-map-text-back" onClick={() => setSelectedPoi(null)}><ArrowLeft size={16} /> Quay lại danh sách</button>
               <small className="food-map-overline">ĐIỂM TỚ ĐÃ GHI LẠI</small>
-              <h1>{selectedPoi.name}</h1>
+              <h1>{poiCategory(selectedPoi.category).icon} {selectedPoi.name}</h1>
+              <p className="food-map-poi-category">{poiCategory(selectedPoi.category).label}</p>
               {selectedPoi.images.length > 0 && <div className="food-map-poi-images">{selectedPoi.images.map((url) => <Image key={url} src={url} alt={`Ảnh tại ${selectedPoi.name}`} width={280} height={190} />)}</div>}
               {selectedPoi.rating && <p><strong>Đánh giá của tớ:</strong> {selectedPoi.rating}/5</p>}
               {selectedPoi.note && <p>{selectedPoi.note}</p>}
@@ -428,7 +437,7 @@ export function NeighborhoodMap() {
                   ))}
                 </div>
               ))}
-              {pois.length > 0 && <div className="food-map-building"><h2 className="food-map-poi-heading">Tớ đã ghi thêm</h2>{pois.map((poi) => <button key={poi.id} className="food-map-list-item" onClick={() => { setSelectedPoi(poi); setExpanded(true); }}><MapPin size={18} /><span><strong>{poi.name}</strong><small>{poi.note || "Một điểm ăn uống quanh đây"}</small></span><ArrowRight size={17} /></button>)}</div>}
+              {pois.length > 0 && <div className="food-map-building"><h2 className="food-map-poi-heading">Tớ đã ghi thêm</h2>{pois.map((poi) => <button key={poi.id} className="food-map-list-item" onClick={() => { setSelectedPoi(poi); setExpanded(true); }}><span className="food-map-poi-icon" aria-hidden="true">{poiCategory(poi.category).icon}</span><span><strong>{poi.name}</strong><small>{poi.note || "Một điểm ăn uống quanh đây"}</small></span><ArrowRight size={17} /></button>)}</div>}
               {poiError && <p className="food-map-source-note" role="status">{poiError}</p>}
               <p className="food-map-source-note">Các ghim đặt theo tòa nhà; vị trí từng cửa hàng bên trong không được suy đoán.</p>
             </>
