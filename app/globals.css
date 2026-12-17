@@ -34,6 +34,19 @@ button:disabled {
   outline: 3px solid #947436;
   outline-offset: 3px;
 }
+.map-directory-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  margin: 14px 0 16px;
+  padding: 0 2px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  color: var(--olive);
+  font-size: 13px;
+  text-decoration: none;
+}
 .shell {
   max-width: 1240px;
   width: 88%;
@@ -421,4 +434,104 @@ textarea {
       translate: 0 0;
     }
   }
+}
+
+.menu-page > small,
+.menu-page legend {
+  color: var(--olive);
+}
+.menu-page > p {
+  margin: 8px 0 18px;
+}
+.menu-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  border-block: 1px solid var(--line);
+}
+.menu-modes button {
+  font-size: 14px;
+  border-bottom: 2px solid transparent;
+}
+.menu-modes button[aria-pressed="true"] {
+  border-color: var(--olive);
+  font-weight: bold;
+}
+.menu-page fieldset {
+  min-width: 0;
+  margin-top: 22px;
+}
+.menu-page legend,
+.combo strong {
+  font:
+    24px Georgia,
+    serif;
+}
+.menu-page fieldset > p,
+.dish span span {
+  font-size: 14px;
+  color: #54574b;
+}
+.dish {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 4px;
+  border-bottom: 1px dashed var(--line);
+  gap: 16px;
+  text-align: left;
+}
+.dish strong,
+.dish span span {
+  display: block;
+}
+.dish i {
+  flex: none;
+  border: 1px solid var(--olive);
+  height: 18px;
+  width: 18px;
+  border-radius: 2px;
+}
+.dish[aria-pressed="true"] i {
+  background: var(--olive);
+  color: white;
+}
+.menu-page a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  color: var(--olive);
+}
+.combo {
+  margin: 24px 0;
+}
+.menu-page .back {
+  margin-top: 8px;
+}
+.dish {
+  justify-content: flex-start;
+}
+.dish img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 2px;
+}
+.dish > span {
+  flex: 1;
+}
+.menu-page > .choice:first-of-type {
+  margin-top: 18px;
+}
+.menu-page details {
+  border-bottom: 1px solid var(--line);
+}
+.menu-page details .primary {
+  margin-bottom: 14px;
+}
+.intro .back {
+  margin-top: 8px;
+  font-size: 14px;
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-const title = "Trưa mai ăn gì nhỉ?",
+const title = "Mai sang Landmark ăn gì nhỉ?",
   description = "Một chiếc website nhỏ để thanh toán khoản nợ in tài liệu 50k.";
 export const metadata: Metadata = {
   metadataBase: new URL(

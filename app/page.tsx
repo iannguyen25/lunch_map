@@ -1,400 +1,321 @@
 "use client";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
-import { MotionConfig, motion, useReducedMotion } from "motion/react";
+import { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { ArrowLeft, ArrowRight, Check, Copy, Soup } from "lucide-react";
 import {
-  Soup,
-  ArrowRight,
-  ArrowLeft,
-  Building2,
-  Footprints,
-  ShoppingBag,
-  Bike,
-  Check,
-  Copy,
-  MapPin,
-  Utensils,
-} from "lucide-react";
-import {
-  methods,
-  extras,
-  places,
-  titles,
-  empty,
-  delegate,
+  restaurants,
   other,
-  complete,
+  delegate,
+  empty,
   validDraft,
+  complete,
   details,
   message,
   type Lunch,
 } from "../lib/menu";
-
-const key = "bua-trua-181226-v1";
-const icons = [Building2, Footprints, ShoppingBag, Bike];
+import { menus } from "../lib/curated";
+import { MenuStep } from "./menu-step";
+const storage = "bua-trua-landmark-v1";
 export default function Home() {
-  const [step, S] = useState(0),
-    [d, D] = useState<Lunch>(empty),
-    [ready, R] = useState(false);
-  const [sent, T] = useState(false),
-    [busy, B] = useState(false),
-    [notice, N] = useState(""),
-    [manual, M] = useState(false);
-  const lock = useRef(false),
-    heading = useRef<HTMLHeadingElement>(null),
-    reduced = useReducedMotion();
+  const [step, setStep] = useState(0),
+    [draft, setDraft] = useState<Lunch>(empty),
+    [ready, setReady] = useState(false),
+    [sent, setSent] = useState(false),
+    [busy, setBusy] = useState(false),
+    [notice, setNotice] = useState(""),
+    [manual, setManual] = useState(false);
+  const reduced = useReducedMotion();
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
+    const id = requestAnimationFrame(() => {
       try {
-        const saved = JSON.parse(localStorage.getItem(key) || "null");
-        if (saved && validDraft(saved.d)) {
-          D(saved.d);
-          S(
-            Math.min(
-              Number.isInteger(saved.step) ? Math.max(0, saved.step) : 0,
-              complete(saved.d) ? 4 : saved.d.method ? 2 : 1,
-            ),
+        const saved = JSON.parse(localStorage.getItem(storage) || "null");
+        const fromMap = new URLSearchParams(window.location.search).get("place");
+        if (fromMap && restaurants.some((restaurant) => restaurant.name === fromMap)) {
+          setDraft({ place: fromMap, custom: "", menu: undefined });
+          setStep(2);
+          setSent(false);
+          const url = new URL(window.location.href);
+          url.searchParams.delete("place");
+          window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+        } else if (saved && validDraft(saved.d)) {
+          setDraft(saved.d);
+          setStep(
+            Math.min(Math.max(saved.step || 0, 0), complete(saved.d) ? 3 : 1),
           );
-          T(saved.sent === true);
+          setSent(saved.sent === true);
         }
-      } catch {
-        /* Storage may be unavailable in private browsing. */
-      }
-      R(true);
+      } catch {}
+      setReady(true);
     });
-    return () => cancelAnimationFrame(frame);
+    return () => cancelAnimationFrame(id);
   }, []);
   useEffect(() => {
     if (ready)
       try {
-        localStorage.setItem(key, JSON.stringify({ step, d, sent }));
-      } catch {
-        /* Keep the current session usable. */
-      }
-  }, [ready, step, d, sent]);
-  useEffect(() => {
-    if (step) {
-      heading.current?.focus({ preventScroll: true });
-      window.scrollTo(0, 0);
-    }
-  }, [step]);
-  function edit(p: Partial<Lunch>) {
-    D({ ...d, ...p });
-    T(false);
-    N("");
-    M(false);
+        localStorage.setItem(storage, JSON.stringify({ step, d: draft, sent }));
+      } catch {}
+  }, [ready, step, draft, sent]);
+  function update(p: Partial<Lunch>) {
+    setDraft((d) => ({ ...d, ...p }));
+    setSent(false);
+    setNotice("");
   }
   function go(n: number) {
-    N("");
-    M(false);
-    S(n);
+    setStep(n);
+    setNotice("");
+    window.scrollTo(0, 0);
   }
-  async function send() {
-    if (lock.current || sent) return;
-    lock.current = true;
-    B(true);
+  function choose(place: string) {
+    update({ place, custom: "", menu: undefined });
+    go(place === other ? 1 : menus[place] ? 2 : 3);
+  }
+  async function submit() {
+    if (busy || sent) return;
+    setBusy(true);
     try {
       const res = await fetch("/api/selection", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(d),
+        body: JSON.stringify(draft),
       });
       if (res.ok && (await res.json()).status === "sent") {
-        T(true);
-        N("Tớ nhận được phiếu rồi!");
-      } else N("Cậu sao chép phiếu rồi nhắn cho tớ nhé.");
+        setSent(true);
+        setNotice("Tớ nhận được phiếu rồi!");
+      } else setNotice("Cậu sao chép phiếu rồi nhắn cho tớ nhé.");
     } catch {
-      N("Chưa rõ phiếu đã tới chưa. Cậu sao chép rồi nhắn tớ nhé.");
+      setNotice("Chưa rõ phiếu đã tới chưa. Cậu sao chép rồi nhắn tớ nhé.");
     } finally {
-      lock.current = false;
-      B(false);
+      setBusy(false);
     }
   }
   async function copy() {
     try {
-      await navigator.clipboard.writeText(message(d));
-      N("Đã sao chép. Cậu dán vào tin nhắn cho tớ nhé!");
+      await navigator.clipboard.writeText(message(draft));
+      setNotice("Đã sao chép. Cậu dán vào tin nhắn cho tớ nhé!");
     } catch {
-      M(true);
-      N("Cậu giữ và sao chép nội dung bên dưới nhé.");
+      setManual(true);
+      setNotice("Cậu giữ và sao chép nội dung bên dưới nhé.");
     }
   }
-  const verified = places.filter((p) => p.sources[d.method]),
-    ideas = places.filter((p) => !p.sources[d.method]);
-  const placeButton = (p: (typeof places)[number]) => (
-    <button
-      key={p.name}
-      className="choice place"
-      aria-pressed={d.place === p.name}
-      onClick={() => edit({ place: p.name, custom: "" })}
-    >
-      <Image src={"/" + p.photo + ".webp"} width={90} height={76} alt="" />
-      <span>
-        <small>{p.tags}</small>
-        <strong>{p.name}</strong>
-        <span>{p.description}</span>
-      </span>
-      <i>{d.place === p.name && <Check size={14} />}</i>
-    </button>
-  );
   return (
-    <MotionConfig reducedMotion="user">
-      <main className="shell mx-auto">
-        <header>
-          <span className="brand">
-            <Soup size={29} /> Bếp trưa
-          </span>
-          <span className="location">
-            <MapPin size={15} /> Mỹ Đình, Hà Nội
-          </span>
-        </header>
-        <motion.section
-          key={step}
-          initial={reduced ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28 }}
-          className={step === 0 ? "hero" : "sheet"}
-        >
-          {step === 0 ? (
-            <>
-              <div className="intro">
-                <small className="date">
-                  <b /> FRIDAY, 18 DECEMBER 2026
-                </small>
-                <h1>
-                  Trưa mai
-                  <br />
-                  <em>ăn gì nhỉ?</em>
-                </h1>
-                <p>
-                  Để thanh toán khoản nợ in tài liệu 50k.
-                  <br />
-                  Cậu chọn, tớ mời :))
-                </p>
-                <button
-                  disabled={!ready}
-                  className="primary"
-                  onClick={() => go(1)}
-                >
-                  Chọn bữa trưa <ArrowRight />
-                </button>
-              </div>
-              <figure>
-                <div className="tape" />
-                <Image
-                  src="/hero.webp"
-                  width={900}
-                  height={920}
-                  sizes="(max-width: 700px) 90vw, 43vw"
-                  priority
-                  alt="Một tô rau củ nhiều màu cho bữa trưa"
-                />
-                <figcaption>
-                  <span>Bữa trưa ngày mai</span>
-                  <small>18 / 12 / 26</small>
-                </figcaption>
-                <div className="seal" aria-hidden="true">
-                  <small>PHIẾU ĂN</small>
-                  <Utensils size={24} />
-                  <small>BẾP TRƯA</small>
-                </div>
-              </figure>
-            </>
-          ) : (
-            <>
-              <button
-                className="back"
-                disabled={busy}
-                onClick={() => go(step - 1)}
-              >
-                <ArrowLeft size={16} /> Quay lại
-              </button>
-              <h1 ref={heading} tabIndex={-1}>
-                {titles[step]}
+    <main className="shell mx-auto">
+      <header>
+        <span className="brand">
+          <Soup size={29} /> Bếp trưa
+        </span>
+        <span className="location">Keangnam Landmark 72</span>
+      </header>
+      <motion.section
+        key={step}
+        initial={reduced ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28 }}
+        className={step === 0 ? "hero" : "sheet"}
+      >
+        {step === 0 ? (
+          <>
+            <div className="intro">
+              <small className="date">
+                <b /> FRIDAY, 18 DECEMBER 2026
+              </small>
+              <h1>
+                Mai sang Landmark
+                <br />
+                <em>ăn gì nhỉ?</em>
               </h1>
-              {step === 1 && (
-                <div className="grid gap-3">
-                  {methods.map(([id, label, sub], i) => {
-                    const Icon = icons[i];
-                    return (
-                      <button
-                        className="choice"
-                        key={id}
-                        aria-pressed={d.method === id}
-                        onClick={() => {
-                          if (d.method !== id)
-                            edit({ method: id, place: "", custom: "" });
-                          go(2);
-                        }}
-                      >
-                        <Icon />
-                        <span>
-                          <strong>{label}</strong>
-                          {sub}
-                        </span>
-                        <ArrowRight size={18} />
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              {step === 2 && (
-                <>
-                  <p>{methods.find((m) => m[0] === d.method)?.[1]}</p>
-                  {verified.map(placeButton)}
-                  <details
-                    open={
-                      !verified.length || ideas.some((p) => p.name === d.place)
-                    }
-                  >
-                    <summary>Gợi ý để tớ hỏi lại quán ({ideas.length})</summary>
-                    {ideas.map(placeButton)}
-                  </details>
-                  {[other, delegate].map((x) => (
-                    <button
-                      key={x}
-                      className="choice"
-                      aria-pressed={d.place === x}
-                      onClick={() => edit({ place: x, custom: "" })}
-                    >
-                      {x}
-                    </button>
-                  ))}
-                  {d.place === other && (
-                    <label>
-                      Cậu thèm món gì?
-                      <input
-                        maxLength={120}
-                        value={d.custom}
-                        onChange={(e) => edit({ custom: e.target.value })}
-                      />
-                    </label>
-                  )}
+              <p>
+                Tớ tìm được mấy quán hay ho bên Landmark.
+                <br />
+                Cậu xem thích món nào nhé :))
+              </p>
+              <button
+                disabled={!ready}
+                className="primary"
+                onClick={() => go(1)}
+              >
+                Chọn bữa trưa <ArrowRight />
+              </button>
+              <button
+                disabled={!ready}
+                className="back"
+                onClick={() => choose(delegate)}
+              >
+                Chọn giúp tớ đi :))
+              </button>
+            </div>
+            <figure>
+              <div className="tape" />
+              <Image
+                src="/hero.webp"
+                width={900}
+                height={920}
+                sizes="(max-width: 700px) 90vw, 43vw"
+                priority
+                alt="Một tô rau củ nhiều màu cho bữa trưa"
+              />
+              <figcaption>
+                <span>Bữa trưa ngày mai</span>
+                <small>18 / 12 / 26</small>
+              </figcaption>
+            </figure>
+          </>
+        ) : (
+          <>
+            <button
+              className="back"
+              disabled={busy}
+              onClick={() =>
+                go(
+                  step === 3
+                    ? draft.place === other || draft.place === delegate
+                      ? 1
+                      : 2
+                    : step - 1,
+                )
+              }
+            >
+              <ArrowLeft size={16} /> Quay lại
+            </button>
+            <h1>
+              {step === 1
+                ? "Cậu thích quán nào?"
+                : step === 2
+                  ? "Cậu thích món nào?"
+                  : "Chốt kèo!"}
+            </h1>
+            {step === 1 && (
+              <>
+                <small>Ảnh minh họa món ăn</small>
+                <a className="map-directory-link" href="/ban-do">
+                  Xem bản đồ quán ăn quanh công ty <ArrowRight size={16} />
+                </a>
+                {restaurants.map((r) => (
                   <button
-                    className="primary"
-                    disabled={!complete(d)}
-                    onClick={() => go(3)}
+                    className="choice place"
+                    key={r.name}
+                    onClick={() => choose(r.name)}
                   >
-                    Tiếp tục <ArrowRight />
+                    <Image
+                      src={"/dishes/" + r.photo + ".webp"}
+                      width={76}
+                      height={76}
+                      alt=""
+                    />
+                    <span>
+                      <strong>{r.name}</strong>
+                      <span>{r.description}</span>
+                      <small>{r.location}</small>
+                    </span>
+                    <ArrowRight size={18} />
                   </button>
-                </>
-              )}
-              {step === 3 && (
-                <>
-                  {extras.map((e, i) => (
-                    <button
-                      key={e}
-                      className="choice"
-                      aria-pressed={d.extras.includes(e)}
-                      onClick={() =>
-                        edit({
-                          extras: d.extras.includes(e)
-                            ? d.extras.filter((x) => x !== e)
-                            : i === 3
-                              ? [e]
-                              : [...d.extras.filter((x) => x !== extras[3]), e],
-                        })
-                      }
-                    >
-                      {e}
-                      <i>{d.extras.includes(e) && <Check size={14} />}</i>
-                    </button>
-                  ))}
+                ))}
+                <button className="choice" onClick={() => choose(delegate)}>
+                  {delegate}
+                </button>
+                <button className="choice" onClick={() => choose(other)}>
+                  {other}
+                </button>
+                {draft.place === other && (
                   <label>
-                    Có món gì cậu không ăn được hoặc muốn nhắn tớ không?
-                    <textarea
-                      maxLength={400}
-                      value={d.note}
-                      onChange={(e) => edit({ note: e.target.value })}
+                    Cậu thèm món gì?
+                    <input
+                      autoFocus
+                      maxLength={120}
+                      value={draft.custom}
+                      onChange={(e) => update({ custom: e.target.value })}
                     />
                   </label>
-                  <button className="primary" onClick={() => go(4)}>
-                    Xem phiếu trưa <ArrowRight />
-                  </button>
-                  <button
-                    className="back"
-                    onClick={() => {
-                      edit({ extras: [], note: "" });
-                      go(4);
-                    }}
-                  >
-                    Bỏ qua
-                  </button>
-                </>
-              )}
-              {step === 4 && (
-                <>
-                  <article className="receipt">
-                    <small>
-                      LUNCH RECEIPT <span>18.12.2026</span>
-                    </small>
-                    <dl>
-                      {[
-                        ["Khoản nợ in tài liệu", "50.000đ"],
-                        ["Thanh toán bằng", "Một bữa trưa"],
-                        ...details(d),
-                      ].map(([k, v]) => (
-                        <div key={k}>
-                          <dt>{k}</dt>
-                          <dd>{v}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                    <b className="stamp">
-                      {sent ? "Đã chốt kèo ✓" : "Chờ cậu xác nhận"}
-                    </b>
-                  </article>
-                  <p>
-                    Phần còn lại để tớ lo.
-                    <br />
-                    Hẹn cậu trưa mai nhé :))
-                  </p>
+                )}
+                {draft.place === other && (
                   <button
                     className="primary"
-                    onClick={send}
-                    disabled={busy || sent}
+                    disabled={!complete(draft)}
+                    onClick={() => go(3)}
                   >
-                    {sent
-                      ? "Đã gửi phiếu"
-                      : busy
-                        ? "Đang gửi…"
-                        : "Chốt và gửi cho tớ"}{" "}
-                    <Check />
+                    Xem phiếu trưa <ArrowRight />
                   </button>
-                  <div className="actions">
-                    <button onClick={copy}>
-                      <Copy size={16} /> Sao chép phiếu
-                    </button>
-                    <button disabled={busy} onClick={() => go(1)}>
-                      Đổi lựa chọn
-                    </button>
-                  </div>
-                  <p role="status">{notice}</p>
-                  {manual && (
-                    <textarea
-                      aria-label="Nội dung phiếu"
-                      readOnly
-                      value={message(d)}
-                      onFocus={(e) => e.target.select()}
-                    />
-                  )}
-                </>
-              )}
-            </>
-          )}
-        </motion.section>
-        <footer>
-          <span>
-            PHIẾU TRƯA <b>№ 018</b>
-          </span>
-          <div aria-label={"Bước " + (step + 1) + " trên 5"}>
-            {titles.map((t, i) => (
-              <i key={t} className={i <= step ? "active" : ""} />
-            ))}{" "}
-            <span>0{step + 1} / 05</span>
-          </div>
-        </footer>
-      </main>
-    </MotionConfig>
+                )}
+              </>
+            )}
+            {step === 2 && (
+              <MenuStep
+                place={draft.place}
+                choice={draft.menu}
+                select={(menu) => update({ menu })}
+                done={() => go(3)}
+              />
+            )}
+            {step === 3 && (
+              <>
+                <article className="receipt">
+                  <small>
+                    LUNCH RECEIPT <span>18.12.2026</span>
+                  </small>
+                  <dl>
+                    {[
+                      ["Khoản nợ in tài liệu", "50.000đ"],
+                      ["Thanh toán bằng", "Một bữa trưa"],
+                      ...details(draft),
+                    ].map(([k, v]) => (
+                      <div key={k}>
+                        <dt>{k}</dt>
+                        <dd>{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <b className="stamp">
+                    {sent ? "Đã chốt kèo ✓" : "Chờ cậu xác nhận"}
+                  </b>
+                </article>
+                <p>
+                  Phần còn lại để tớ lo.
+                  <br />
+                  Hẹn cậu trưa mai nhé :))
+                </p>
+                <button
+                  className="primary"
+                  disabled={busy || sent}
+                  onClick={submit}
+                >
+                  {sent
+                    ? "Đã gửi phiếu"
+                    : busy
+                      ? "Đang gửi…"
+                      : "Chốt và gửi cho tớ"}{" "}
+                  <Check />
+                </button>
+                <div className="actions">
+                  <button onClick={copy}>
+                    <Copy size={16} /> Sao chép phiếu
+                  </button>
+                  <button onClick={() => go(1)}>Đổi lựa chọn</button>
+                </div>
+                <p role="status">{notice}</p>
+                {manual && (
+                  <textarea
+                    readOnly
+                    aria-label="Nội dung phiếu"
+                    value={message(draft)}
+                    onFocus={(e) => e.target.select()}
+                  />
+                )}
+              </>
+            )}
+          </>
+        )}
+      </motion.section>
+      <footer>
+        <span>
+          PHIẾU TRƯA <b>№ 018</b>
+        </span>
+        <div aria-label={"Bước " + (step + 1) + " trên 4"}>
+          {[0, 1, 2, 3].map((i) => (
+            <i key={i} className={i <= step ? "active" : ""} />
+          ))}{" "}
+          <span>0{step + 1} / 04</span>
+        </div>
+      </footer>
+    </main>
   );
 }

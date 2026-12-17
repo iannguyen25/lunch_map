@@ -5,3 +5,4 @@ node_modules/
 .vercel/
 *.tsbuildinfo
 test-results/
+public/vendor/maplibre-gl-worker.mjs
